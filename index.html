@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IV Distribution — Music Distribution for Independent Artists</title>
+<meta name="description" content="Distribute your music to every major platform. Switch from any distributor automatically. Keep 100% of your royalties." />
+<meta property="og:title" content="IV Distribution" />
+<meta property="og:description" content="Your music. Every platform. Your terms." />
+<meta name="theme-color" content="#0a0a0a" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,700;1,9..144,900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+<!-- Stripe.js -->
+<script src="https://js.stripe.com/v3/"></script>
+
+<style>
+/* ─────────────────────────────────────────
+   RESET & TOKENS
+───────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --black:   #0a0a0a;
+  --off:     #111111;
+  --surface: #161616;
+  --rule:    #222222;
+  --rule2:   #2e2e2e;
+  --text:    #f2f0eb;
+  --muted:   #7a7672;
+  --faint:   #3d3b38;
+  --cream:   #f2f0eb;
+  --accent:  #c8f542;       /* electric lime — the ONE colour hit */
+  --accent2: #a8d930;
+
+  --fh: 'Fraunces', Georgia, serif;   /* display / editorial */
+  --fb: 'DM Sans', system-ui, sans-serif; /* body */
+
+  --max: 1200px;
+  --gutter: clamp(20px, 5vw, 60px);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--text);
+  font-family: var(--fb);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* ─────────────────────────────────────────
+   TYPOGRAPHY SCALE
+───────────────────────────────────────── */
+.f-display {
+  font-family: var(--fh);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+
+.f-head {
+  font-family: var(--fh);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.f-label {
+  font-family: var(--fb);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ─────────────────────────────────────────
+   LAYOUT
+───────────────────────────────────────── */
+.container {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.section {
+  padding: clamp(80px, 12vw, 160px) var(--gutter);
+  max-width: var(--max);
+  margin: 0 auto;
+}
+
+hr.rule {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 0 var(--gutter);
+}
+
+/* ─────────────────────────────────────────
+   BUTTONS
+───────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--fb);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--black);
+  padding: 14px 28px;
+  border-radius: 2px;
+}
+.btn-primary:hover {
+  background: #d9ff55;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  padding: 14px 28px;
+  border: 1px solid var(--rule2);
+  border-radius: 2px;
+}
+.btn-secondary:hover {
+  border-color: var(--muted);
+  background: var(--surface);
+}
+
+.btn-text {
+  background: none;
+  color: var(--muted);
+  padding: 0;
+  border: none;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 3px;
+}
+.btn-text:hover { color: var(--text); text-decoration-color: var(--muted); }
+
+.btn svg { transition: transform 0.2s; }
+.btn:hover svg { transform: translateX(3px); }
+
+.btn.loading { opacity: 0.6; pointer-events: none; }
+
+/* ─────────────────────────────────────────
+   NAV
+───────────────────────────────────────── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 900;
+  transition: background 0.4s, border-color 0.4s;
+  border-bottom: 1px solid transparent;
+}
+
+nav.scrolled {
+  background: rgba(10,10,10,0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: var(--rule);
+}
+
+.nav-inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-logo {
+  font-family: var(--fh);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--text);
+  text-decoration: none;
+  letter-spacing: -0.03em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-logo-mark {
+  width: 30px;
+  height: 30px;
+  background: var(--accent);
+  color: var(--black);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.nav-links {
+  display: flex;
+  gap: 36px;
+  list-style: none;
+}
+
+.nav-links a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 400;
+  transition: color 0.2s;
+  letter-spacing: 0.01em;
+}
+
+.nav-links a:hover { color: var(--text); }
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-signin {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.2s;
+}
+.nav-signin:hover { color: var(--text); }
+
+.hamburger {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* mobile nav */
+.mob {
+  display: none;
+  position: fixed;
+  top: 64px; left: 0; right: 0; bottom: 0;
+  background: var(--black);
+  z-index: 899;
+  padding: 40px var(--gutter);
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+}
+.mob.open { display: flex; }
+.mob a {
+  font-family: var(--fh);
+  font-size: clamp(28px, 6vw, 42px);
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--rule);
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mob a:hover { color: var(--accent); }
+.mob-actions {
+  margin-top: 40px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ─────────────────────────────────────────
+   HERO
+───────────────────────────────────────── */
+.hero {
+  padding-top: clamp(130px, 18vw, 220px);
+  padding-bottom: clamp(80px, 10vw, 140px);
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+  max-width: var(--max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.hero-overline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.1s ease forwards;
+}
+
+.hero-overline-line {
+  width: 32px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.hero-h1 {
+  font-size: clamp(64px, 10.5vw, 148px);
+  max-width: 14ch;
+  margin-bottom: 48px;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.2s ease forwards;
+}
+
+.hero-h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+/* two-col bottom of hero */
+.hero-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  padding-top: 48px;
+  border-top: 1px solid var(--rule);
+  opacity: 0;
+  animation: fadeUp 0.8s 0.35s ease forwards;
+}
+
+.hero-sub {
+  color: var(--muted);
+  font-size: clamp(16px, 1.8vw, 19px);
+  line-height: 1.75;
+  font-weight: 300;
+  max-width: 42ch;
+}
+
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.hero-action-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hero-migr-note {
+  font-size: 13px;
+  color: var(--faint);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-migr-note::before {
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.7); }
+}
+
+/* ─────────────────────────────────────────
+   TICKER
+───────────────────────────────────────── */
+.ticker-wrap {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  overflow: hidden;
+  padding: 18px 0;
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker 30s linear infinite;
+}
+
+.ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 28px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.ticker-sep {
+  width: 4px; height: 4px;
+  background: var(--rule2);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ─────────────────────────────────────────
+   MIGRATION SECTION
+───────────────────────────────────────── */
+.migr {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(48px, 8vw, 120px);
+  align-items: start;
+}
+
+.migr-text {}
+
+.migr-h2 {
+  font-size: clamp(40px, 5.5vw, 72px);
+  margin-top: 20px;
+  margin-bottom: 28px;
+}
+
+.migr-h2 em { font-style: italic; color: var(--accent); }
+
+.migr-body {
+  color: var(--muted);
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.8;
+  max-width: 40ch;
+  margin-bottom: 40px;
+}
+
+.migr-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 44px;
+}
+
+.migr-step {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.migr-step:first-child { border-top: 1px solid var(--rule); }
+
+.step-num {
+  font-family: var(--fh);
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--faint);
+  padding-top: 2px;
+  font-style: italic;
+}
+
+.step-title {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 5px;
+  letter-spacing: -0.01em;
+}
+
+.step-body {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+/* migration status card */
+.migr-card {
+  position: sticky;
+  top: 100px;
+  background: var(--surface);
+  border: 1px solid var(--rule2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mc-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mc-title-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.mc-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mc-live-dot {
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+.mc-rows { padding: 8px 0; }
+
+.mc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  transition: background 0.2s;
+}
+
+.mc-row:hover { background: rgba(255,255,255,0.02); }
+
+.mc-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mc-color { width: 3px; height: 32px; border-radius: 2px; flex-shrink: 0; }
+
+.mc-name { font-size: 14px; font-weight: 500; }
+.mc-sub  { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.mc-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 2px;
+}
+
+.tag-done     { background: rgba(200, 245, 66, 0.1);  color: var(--accent); }
+.tag-active   { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+.tag-queued   { background: transparent; color: var(--faint); border: 1px solid var(--rule); }
+
+.mc-destination {
+  margin: 0 24px;
+  padding: 16px;
+  border: 1px solid rgba(200, 245, 66, 0.2);
+  background: rgba(200, 245, 66, 0.04);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.mc-dest-label { font-size: 12px; color: var(--muted); margin-bottom: 3px; letter-spacing: 0.06em; text-transform: uppercase; }
+.mc-dest-name  { font-family: var(--fh); font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+
+.mc-arrow-icon {
+  color: var(--accent);
+  opacity: 0.6;
+}
+
+.mc-meta {
+  padding: 16px 24px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  gap: 24px;
+}
+
+.mc-meta-item { }
+.mc-meta-val { font-size: 18px; font-weight: 700; font-family: var(--fh); letter-spacing: -0.02em; }
+.mc-meta-key { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+/* ─────────────────────────────────────────
+   FEATURES
+───────────────────────────────────────── */
+.feat-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  margin-bottom: clamp(60px, 8vw, 100px);
+  align-items: end;
+}
+
+.feat-h2 { font-size: clamp(36px, 5vw, 64px); margin-top: 16px; }
+.feat-sub { color: var(--muted); font-size: 16px; font-weight: 300; line-height: 1.8; max-width: 38ch; }
+
+.feat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+}
+
+.feat-card {
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: clamp(28px, 3vw, 48px) clamp(24px, 3vw, 40px);
+  transition: background 0.25s;
+}
+
+.feat-card:hover { background: var(--surface); }
+
+.feat-num {
+  font-family: var(--fh);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 300;
+  color: var(--faint);
+  margin-bottom: 28px;
+}
+
+.feat-title {
+  font-family: var(--fh);
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin-bottom: 14px;
+}
+
+.feat-body {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.75;
+}
+
+/* accent feature */
+.feat-card.accent-feat {
+  background: var(--off);
+}
+.feat-card.accent-feat .feat-title { color: var(--accent); }
+
+/* ─────────────────────────────────────────
+   PRICING
+───────────────────────────────────────── */
+.pricing-bg { background: var(--off); }
+
+.pricing-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 40px;
+  margin-bottom: clamp(48px, 6vw, 80px);
+}
+
+.pricing-h2 { font-size: clamp(36px, 5vw, 64px); margin-top: 16px; }
+.pricing-note { color: var(--muted); font-size: 14px; font-weight: 300; max-width: 28ch; text-align: right; line-height: 1.7; }
+
+/* billing toggle */
+.billing-toggle {
+  display: inline-flex;
+  border: 1px solid var(--rule2);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: clamp(40px, 5vw, 64px);
+}
+
+.billing-opt {
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s;
+  border: none;
+  background: none;
+  font-family: var(--fb);
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.billing-opt.active { background: var(--accent); color: var(--black); }
+.billing-opt:not(.active):hover { color: var(--text); }
+
+.save-chip {
+  background: rgba(200, 245, 66, 0.15);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 1px;
+  text-transform: uppercase;
+}
+
+.billing-opt.active .save-chip {
+  background: rgba(10,10,10,0.2);
+  color: var(--black);
+}
+
+/* plans */
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
+}
+
+.plan-card {
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: clamp(28px, 3vw, 48px) clamp(24px, 3vw, 40px);
+  display: flex;
+  flex-direction: column;
+  transition: background 0.2s;
+  position: relative;
+}
+
+.plan-card.featured {
+  background: var(--black);
+}
+
+.plan-card.featured::before {
+  content: 'MOST POPULAR';
+  position: absolute;
+  top: -1px; left: -1px; right: -1px;
+  text-align: center;
+  background: var(--accent);
+  color: var(--black);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding: 6px;
+}
+
+.plan-card.featured { padding-top: calc(clamp(28px, 3vw, 48px) + 28px); }
+
+.plan-name {
+  font-family: var(--fh);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 300;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.plan-strap {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text);
+  margin-bottom: 28px;
+  line-height: 1.4;
+  max-width: 22ch;
+}
+
+.plan-price-block { margin-bottom: 6px; }
+
+.plan-price {
+  font-family: var(--fh);
+  font-size: clamp(44px, 5vw, 64px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.plan-price-note {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 300;
+  margin-top: 6px;
+  margin-bottom: 28px;
+}
+
+.plan-contact {
+  font-family: var(--fh);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+}
+
+.plan-rule { height: 1px; background: var(--rule); margin-bottom: 24px; }
+
+.plan-feats {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 36px;
+  flex: 1;
+}
+
+.plan-feat {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+.plan-feat-tick {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(200, 245, 66, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.plan-feat-tick svg { display: block; }
+
+.plan-btn-wrap { margin-top: auto; }
+
+.plan-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: 2px;
+  font-family: var(--fb);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.plan-cta-primary { background: var(--accent); color: var(--black); }
+.plan-cta-primary:hover { background: #d9ff55; transform: translateY(-1px); }
+.plan-cta-ghost { background: transparent; color: var(--text); border: 1px solid var(--rule2); }
+.plan-cta-ghost:hover { border-color: var(--muted); background: var(--surface); }
+
+.cta-loading { opacity: 0.6; pointer-events: none; }
+
+/* ─────────────────────────────────────────
+   BOTTOM CTA
+───────────────────────────────────────── */
+.bottom-cta {
+  text-align: center;
+  padding: clamp(100px, 14vw, 200px) var(--gutter);
+}
+
+.bottom-cta-h2 {
+  font-size: clamp(48px, 8.5vw, 120px);
+  max-width: 18ch;
+  margin: 0 auto 48px;
+  letter-spacing: -0.04em;
+}
+
+.bottom-cta-h2 em { font-style: italic; color: var(--accent); }
+
+.bottom-cta-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bottom-note {
+  margin-top: 24px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+/* ─────────────────────────────────────────
+   FOOTER
+───────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 60px var(--gutter) 48px;
+  max-width: var(--max);
+  margin: 0 auto;
+}
+
+.foot-top {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 40px;
+  padding-bottom: 48px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 32px;
+}
+
+.foot-brand p {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.8;
+  max-width: 30ch;
+}
+
+.foot-col h4 {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 20px;
+}
+
+.foot-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+.foot-col a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 300;
+  transition: color 0.2s;
+}
+.foot-col a:hover { color: var(--text); }
+
+.foot-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.foot-copy { font-size: 13px; color: var(--faint); }
+.foot-legal { display: flex; gap: 20px; }
+.foot-legal a { font-size: 13px; color: var(--faint); text-decoration: none; transition: color 0.2s; }
+.foot-legal a:hover { color: var(--muted); }
+
+/* ─────────────────────────────────────────
+   ANIMATIONS
+───────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+
+/* ─────────────────────────────────────────
+   RESPONSIVE
+───────────────────────────────────────── */
+@media (max-width: 900px) {
+  .nav-links { display: none; }
+  .nav-actions .btn-secondary { display: none; }
+  .hamburger { display: block; }
+
+  .hero-bottom { grid-template-columns: 1fr; }
+  .hero-actions { align-items: flex-start; }
+
+  .migr { grid-template-columns: 1fr; }
+  .migr-card { position: static; }
+
+  .feat-header { grid-template-columns: 1fr; }
+  .feat-grid { grid-template-columns: 1fr 1fr; }
+
+  .pricing-header { grid-template-columns: 1fr; }
+  .pricing-note { text-align: left; }
+  .plans-grid { grid-template-columns: 1fr; border-left: none; border-top: none; }
+  .plan-card { border: 1px solid var(--rule); border-radius: 3px; margin-bottom: 1px; }
+  .plan-card.featured::before { border-radius: 3px 3px 0 0; }
+
+  .foot-top { grid-template-columns: 1fr 1fr; }
+  .foot-brand { grid-column: 1 / -1; }
+}
+
+@media (max-width: 580px) {
+  .feat-grid { grid-template-columns: 1fr; }
+  .bottom-cta-h2 { letter-spacing: -0.03em; }
+  .foot-top { grid-template-columns: 1fr 1fr; }
+}
+
+/* ─────────────────────────────────────────
+   TOAST
+───────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  background: var(--surface);
+  border: 1px solid var(--rule2);
+  color: var(--text);
+  padding: 12px 24px;
+  border-radius: 2px;
+  font-size: 14px;
+  font-weight: 400;
+  z-index: 9999;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-8px);
+}
+
+/* spinner */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin {
+  display: inline-block;
+  width: 13px; height: 13px;
+  border: 1.5px solid rgba(0,0,0,0.2);
+  border-top-color: var(--black);
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+}
+
+</style>
+</head>
+<body>
+
+<!-- ─── TOAST ─────────────────────────────── -->
+<div class="toast" id="toast"></div>
+
+<!-- ─── NAV ──────────────────────────────── -->
+<nav id="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">
+      <span class="nav-logo-mark">IV</span>
+      IV Distribution
+    </a>
+    <ul class="nav-links">
+      <li><a href="#migration">Migration</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="https://home.ivdistro.com/sign-in" class="nav-signin">Sign in</a>
+      <a href="https://home.ivdistro.com/sign-up" class="btn btn-primary" style="padding:10px 20px;font-size:13px;">
+        Get started
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button class="hamburger" id="hamburger" aria-label="Menu">
+        <svg id="menu-icon" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6">
+          <line x1="3" y1="7" x2="19" y2="7"/>
+          <line x1="3" y1="11" x2="19" y2="11"/>
+          <line x1="3" y1="15" x2="19" y2="15"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ─── MOBILE NAV ────────────────────────── -->
+<div class="mob" id="mob">
+  <a href="#migration" onclick="closeMob()">Migration</a>
+  <a href="#features"  onclick="closeMob()">Features</a>
+  <a href="#pricing"   onclick="closeMob()">Pricing</a>
+  <div class="mob-actions">
+    <a href="https://home.ivdistro.com/sign-in" class="btn btn-secondary">Sign in</a>
+    <a href="https://home.ivdistro.com/sign-up" class="btn btn-primary">Get started</a>
+  </div>
+</div>
+
+<!-- ─── HERO ──────────────────────────────── -->
+<div class="hero">
+  <div class="hero-overline">
+    <span class="hero-overline-line"></span>
+    <span class="f-label">Music Distribution</span>
+  </div>
+
+  <h1 class="f-display hero-h1">
+    Your music.<br>
+    Every platform.<br>
+    <em>Your terms.</em>
+  </h1>
+
+  <div class="hero-bottom">
+    <p class="hero-sub">
+      Distribute to 150+ streaming platforms worldwide. Switch from any distributor automatically — your entire back-catalogue transfers without a single re-upload. Keep every penny.
+    </p>
+    <div class="hero-actions">
+      <div class="hero-action-row">
+        <a href="https://home.ivdistro.com/sign-up" class="btn btn-primary btn-lg">
+          Start distributing
+          <svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a href="#migration" class="btn btn-secondary btn-lg">
+          See how migration works
+        </a>
+      </div>
+      <p class="hero-migr-note">Automatic catalogue transfer from DistroKid, TuneCore, CD Baby &amp; Amuse</p>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TICKER ────────────────────────────── -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="ticker">
+    <!-- duplicated for seamless loop -->
+  </div>
+</div>
+
+<!-- ─── MIGRATION ────────────────────────── -->
+<hr class="rule" />
+<div class="section" id="migration">
+  <div class="migr">
+
+    <div class="migr-text reveal">
+      <span class="f-label">Zero-friction migration</span>
+      <h2 class="f-head migr-h2">
+        Leave your old distributor.<br>
+        <em>Keep your music live.</em>
+      </h2>
+      <p class="migr-body">
+        Connect your existing DistroKid, TuneCore, CD Baby or Amuse account once. We pull your entire catalogue — tracks, metadata, ISRCs, UPCs, cover art — across automatically. Nothing breaks. Nothing disappears. Your streams continue uninterrupted.
+      </p>
+
+      <div class="migr-steps">
+        <div class="migr-step">
+          <span class="step-num">01</span>
+          <div>
+            <div class="step-title">Connect your old distributor</div>
+            <div class="step-body">One authorisation click. We read your full release history — every track, every album, every EP.</div>
+          </div>
+        </div>
+        <div class="migr-step">
+          <span class="step-num">02</span>
+          <div>
+            <div class="step-title">We transfer everything automatically</div>
+            <div class="step-body">Tracks, metadata, ISRC codes, UPCs and artwork migrate intact. No re-uploading. Your music stays live throughout.</div>
+          </div>
+        </div>
+        <div class="migr-step">
+          <span class="step-num">03</span>
+          <div>
+            <div class="step-title">Review, confirm, distribute</div>
+            <div class="step-body">Check the import, set your preferences, and you're live on IV Distribution. Most catalogues complete in under 24 hours.</div>
+          </div>
+        </div>
+      </div>
+
+      <a href="https://home.ivdistro.com/sign-up" class="btn btn-primary btn-lg">
+        Migrate my catalogue
+        <svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+
+    <!-- Visual card -->
+    <div class="reveal reveal-delay-2">
+      <div class="migr-card">
+        <div class="mc-header">
+          <span class="mc-title-text">Migration status</span>
+          <span class="mc-live"><span class="mc-live-dot"></span>Live</span>
+        </div>
+
+        <div class="mc-rows">
+          <div class="mc-row">
+            <div class="mc-left">
+              <div class="mc-color" style="background:#4F87F5"></div>
+              <div>
+                <div class="mc-name">DistroKid</div>
+                <div class="mc-sub">47 releases</div>
+              </div>
+            </div>
+            <span class="mc-tag tag-done">Migrated</span>
+          </div>
+          <div class="mc-row">
+            <div class="mc-left">
+              <div class="mc-color" style="background:#c8f542"></div>
+              <div>
+                <div class="mc-name">TuneCore</div>
+                <div class="mc-sub">12 releases</div>
+              </div>
+            </div>
+            <span class="mc-tag tag-active">Migrating…</span>
+          </div>
+          <div class="mc-row">
+            <div class="mc-left">
+              <div class="mc-color" style="background:#444"></div>
+              <div>
+                <div class="mc-name">CD Baby</div>
+                <div class="mc-sub">8 releases</div>
+              </div>
+            </div>
+            <span class="mc-tag tag-queued">Queued</span>
+          </div>
+        </div>
+
+        <div class="mc-destination">
+          <div>
+            <div class="mc-dest-label">Destination</div>
+            <div class="mc-dest-name">IV Distribution</div>
+          </div>
+          <svg class="mc-arrow-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div class="mc-meta">
+          <div class="mc-meta-item">
+            <div class="mc-meta-val">67</div>
+            <div class="mc-meta-key">Releases total</div>
+          </div>
+          <div class="mc-meta-item">
+            <div class="mc-meta-val">47</div>
+            <div class="mc-meta-key">Transferred</div>
+          </div>
+          <div class="mc-meta-item">
+            <div class="mc-meta-val">&lt;24h</div>
+            <div class="mc-meta-key">Est. completion</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- supporting list -->
+      <div style="margin-top:24px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);font-weight:300;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5 6.5-6.5" stroke="#c8f542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          ISRCs &amp; UPCs transferred intact
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);font-weight:300;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5 6.5-6.5" stroke="#c8f542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Cover art and metadata preserved
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);font-weight:300;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5 6.5-6.5" stroke="#c8f542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Streaming links remain unbroken
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);font-weight:300;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5 6.5-6.5" stroke="#c8f542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Music stays live throughout
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─── FEATURES ──────────────────────────── -->
+<hr class="rule" />
+<div class="section" id="features">
+  <div class="feat-header reveal">
+    <div>
+      <span class="f-label">Platform</span>
+      <h2 class="f-head feat-h2">Everything your releases need.</h2>
+    </div>
+    <p class="feat-sub">
+      One platform handles every stage — from first upload to worldwide release to royalty collection.
+    </p>
+  </div>
+
+  <div class="feat-grid">
+
+    <div class="feat-card accent-feat reveal">
+      <div class="feat-num">01</div>
+      <h3 class="feat-title">Automatic catalogue migration</h3>
+      <p class="feat-body">Switch from any distributor without re-uploading a single file. Your entire catalogue, metadata intact, transfers in the background while your music keeps streaming.</p>
+    </div>
+
+    <div class="feat-card reveal reveal-delay-1">
+      <div class="feat-num">02</div>
+      <h3 class="feat-title">Global DSP delivery</h3>
+      <p class="feat-body">Spotify, Apple Music, TIDAL, Amazon Music, YouTube Music, Beatport, Deezer and 140+ more. Schedule releases, set go-live dates, and control territories.</p>
+    </div>
+
+    <div class="feat-card reveal reveal-delay-2">
+      <div class="feat-num">03</div>
+      <h3 class="feat-title">Real-time royalty reporting</h3>
+      <p class="feat-body">Daily streaming stats broken down by track, platform and territory. Export clean CSV or PDF reports. Never guess where your money is coming from.</p>
+    </div>
+
+    <div class="feat-card reveal">
+      <div class="feat-num">04</div>
+      <h3 class="feat-title">Release scheduling</h3>
+      <p class="feat-body">Set precise go-live dates across every DSP simultaneously. Coordinate pre-save campaigns with confidence knowing your release will land exactly when you need it.</p>
+    </div>
+
+    <div class="feat-card reveal reveal-delay-1">
+      <div class="feat-num">05</div>
+      <h3 class="feat-title">API &amp; integrations</h3>
+      <p class="feat-body">Full REST API and webhooks. Connect your existing tools — Bandcamp, Shopify, Mailchimp and more. Build custom release workflows without leaving your stack.</p>
+    </div>
+
+    <div class="feat-card reveal reveal-delay-2">
+      <div class="feat-num">06</div>
+      <h3 class="feat-title">Label &amp; team management</h3>
+      <p class="feat-body">Role-based access for your whole team. Artist logins, approval workflows, digital contracts and split-payment automation built in from day one.</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─── PRICING ───────────────────────────── -->
+<hr class="rule" />
+<div class="pricing-bg">
+  <div class="section" id="pricing">
+
+    <div class="pricing-header reveal">
+      <div>
+        <span class="f-label">Pricing</span>
+        <h2 class="f-head pricing-h2">Simple. Honest. No surprises.</h2>
+      </div>
+      <p class="pricing-note">
+        No per-release fees.<br>
+        No hidden charges.<br>
+        100% of royalties, yours.
+      </p>
+    </div>
+
+    <!-- billing toggle -->
+    <div class="billing-toggle" id="billing-toggle">
+      <button class="billing-opt active" data-billing="yearly">
+        Yearly <span class="save-chip">Save 40%</span>
+      </button>
+      <button class="billing-opt" data-billing="monthly">Monthly</button>
+    </div>
+
+    <div class="plans-grid" id="plans">
+
+      <!-- BASIC -->
+      <div class="plan-card reveal">
+        <div class="plan-name">Basic</div>
+        <div class="plan-strap">Everything you need to get started.</div>
+
+        <div class="plan-price-block">
+          <div class="plan-price" id="basic-price">£30</div>
+        </div>
+        <div class="plan-price-note" id="basic-note">per year, billed annually</div>
+
+        <div class="plan-rule"></div>
+        <ul class="plan-feats">
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>1 user account</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Standard inventory &amp; distribution tracking</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Basic reporting exports — CSV &amp; PDF</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Email support — 48-hour response time</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Automatic catalogue migration</li>
+        </ul>
+        <div class="plan-btn-wrap">
+          <button class="plan-cta plan-cta-ghost" onclick="handleCheckout('basic')" id="cta-basic">
+            Get started
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- PROFESSIONAL -->
+      <div class="plan-card featured reveal reveal-delay-1">
+        <div class="plan-name">Professional</div>
+        <div class="plan-strap">Advanced tools for growing teams.</div>
+
+        <div class="plan-price-block">
+          <div class="plan-price" id="pro-price">£50</div>
+        </div>
+        <div class="plan-price-note" id="pro-note">per year, billed annually</div>
+
+        <div class="plan-rule"></div>
+        <ul class="plan-feats">
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Up to 5 user accounts</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Advanced analytics &amp; release mapping</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Third-party integrations &amp; full API access</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Priority email &amp; chat — 12-hour response</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Automatic catalogue migration</li>
+        </ul>
+        <div class="plan-btn-wrap">
+          <button class="plan-cta plan-cta-primary" onclick="handleCheckout('professional')" id="cta-professional">
+            Get started
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ENTERPRISE -->
+      <div class="plan-card reveal reveal-delay-2">
+        <div class="plan-name">Enterprise</div>
+        <div class="plan-strap">Bespoke for high-volume operations.</div>
+
+        <div class="plan-price-block">
+          <div class="plan-contact">Let's talk</div>
+        </div>
+        <div class="plan-price-note">Custom pricing for your operation</div>
+
+        <div class="plan-rule"></div>
+        <ul class="plan-feats">
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Unlimited user accounts</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Custom distribution workflows &amp; white-labeling</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Dedicated account manager &amp; onboarding specialist</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>24/7 phone support &amp; guaranteed uptime SLAs</li>
+          <li class="plan-feat"><span class="plan-feat-tick"><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4l2 2 3-3" stroke="#c8f542" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Fully managed catalogue migration</li>
+        </ul>
+        <div class="plan-btn-wrap">
+          <a href="mailto:sales@ivdistro.com" class="plan-cta plan-cta-ghost">
+            Contact sales
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+    <p style="margin-top:28px;font-size:13px;color:var(--faint);text-align:center;">
+      All plans include automatic catalogue migration · No per-release fees · Cancel anytime
+    </p>
+
+  </div>
+</div>
+
+<!-- ─── BOTTOM CTA ────────────────────────── -->
+<div class="bottom-cta reveal">
+  <h2 class="f-display bottom-cta-h2">
+    Your music<br>deserves a<br><em>better home.</em>
+  </h2>
+  <div class="bottom-cta-actions">
+    <a href="https://home.ivdistro.com/sign-up" class="btn btn-primary btn-lg">
+      Create your account
+      <svg width="16" height="16" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a href="https://home.ivdistro.com/sign-in" class="btn btn-secondary btn-lg">
+      Sign in
+    </a>
+  </div>
+  <p class="bottom-note">Cancel anytime.</p>
+</div>
+
+<!-- ─── FOOTER ────────────────────────────── -->
+<hr class="rule" />
+<footer>
+  <div class="foot-top">
+    <div class="foot-brand">
+      <a href="#" class="nav-logo">
+        <span class="nav-logo-mark">IV</span>
+        IV Distribution
+      </a>
+      <p>Distribute globally.<br>Migrate automatically.<br>Keep every penny.</p>
+    </div>
+    <div class="foot-col">
+      <h4>Platform</h4>
+      <ul>
+        <li><a href="#migration">Migration</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h4>Account</h4>
+      <ul>
+        <li><a href="https://home.ivdistro.com/sign-up">Sign up</a></li>
+        <li><a href="https://home.ivdistro.com/sign-in">Sign in</a></li>
+        <li><a href="mailto:sales@ivdistro.com">Contact sales</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h4>Support</h4>
+      <ul>
+        <li><a href="mailto:support@ivdistro.com">Email support</a></li>
+        <li><a href="#">Help centre</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span class="foot-copy">© <span id="year"></span> IV Distribution. All rights reserved.</span>
+    <div class="foot-legal">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<!-- ─────────────────────────────────────────
+   JAVASCRIPT
+───────────────────────────────────────── -->
+<script>
+/* ── CONFIG — replace with your real Stripe publishable key & price IDs ── */
+const STRIPE_PK = 'pk_live_REPLACE_ME';
+
+const PRICE_IDS = {
+  basic:        { yearly: 'price_REPLACE_BASIC_YEARLY',   monthly: 'price_REPLACE_BASIC_MONTHLY' },
+  professional: { yearly: 'price_REPLACE_PRO_YEARLY',     monthly: 'price_REPLACE_PRO_MONTHLY'   },
+};
+
+/* billing state */
+let billing = 'yearly';
+
+/* ── nav scroll ── */
+window.addEventListener('scroll', () => {
+  document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 40);
+}, { passive: true });
+
+/* ── mobile menu ── */
+let menuOpen = false;
+document.getElementById('hamburger').addEventListener('click', () => {
+  menuOpen = !menuOpen;
+  document.getElementById('mob').classList.toggle('open', menuOpen);
+  document.getElementById('menu-icon').innerHTML = menuOpen
+    ? '<line x1="4" y1="4" x2="18" y2="18"/><line x1="18" y1="4" x2="4" y2="18"/>'
+    : '<line x1="3" y1="7" x2="19" y2="7"/><line x1="3" y1="11" x2="19" y2="11"/><line x1="3" y1="15" x2="19" y2="15"/>';
+});
+
+function closeMob() {
+  menuOpen = false;
+  document.getElementById('mob').classList.remove('open');
+  document.getElementById('menu-icon').innerHTML = '<line x1="3" y1="7" x2="19" y2="7"/><line x1="3" y1="11" x2="19" y2="11"/><line x1="3" y1="15" x2="19" y2="15"/>';
+}
+
+/* ── billing toggle ── */
+document.querySelectorAll('.billing-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    billing = btn.dataset.billing;
+    document.querySelectorAll('.billing-opt').forEach(b => b.classList.toggle('active', b.dataset.billing === billing));
+    updatePrices();
+  });
+});
+
+function updatePrices() {
+  const yearly = billing === 'yearly';
+  document.getElementById('basic-price').textContent = yearly ? '£30' : '£2.50';
+  document.getElementById('basic-note').textContent  = yearly ? 'per year, billed annually' : 'per month, billed monthly';
+  document.getElementById('pro-price').textContent   = yearly ? '£50' : '£4.17';
+  document.getElementById('pro-note').textContent    = yearly ? 'per year, billed annually' : 'per month, billed monthly';
+}
+
+/* ── stripe checkout ── */
+async function handleCheckout(plan) {
+  const btn = document.getElementById('cta-' + plan);
+  btn.classList.add('cta-loading');
+  btn.innerHTML = '<span class="spin"></span> Processing…';
+
+  try {
+    const priceId = PRICE_IDS[plan][billing];
+    const res  = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ priceId }),
+    });
+    const data = await res.json();
+    if (data.url) {
+      window.location.href = data.url;
+    } else {
+      throw new Error(data.error || 'Checkout failed');
+    }
+  } catch (e) {
+    showToast('Checkout failed — please try again.');
+    btn.classList.remove('cta-loading');
+    btn.innerHTML = 'Get started <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7h9M8 3.5L11.5 7 8 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+}
+
+/* ── toast ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+/* ── ticker build ── */
+const platforms = ['Spotify','Apple Music','TIDAL','Amazon Music','YouTube Music','Beatport','Deezer','SoundCloud','Boomplay','Napster','Pandora','iHeart Radio','Anghami','Audiomack','Bandcamp'];
+
+function buildTicker() {
+  const track = document.getElementById('ticker');
+  const items = [...platforms, ...platforms].map(p =>
+    `<div class="ticker-item">${p}<span class="ticker-sep"></span></div>`
+  ).join('');
+  track.innerHTML = items;
+}
+buildTicker();
+
+/* ── scroll reveal ── */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+}, { threshold: 0.12 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+/* ── footer year ── */
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* ── success param ── */
+if (location.search.includes('checkout=success')) {
+  showToast('🎉 Subscription activated — check your email!');
+}
+</script>
+
+</body>
+</html>

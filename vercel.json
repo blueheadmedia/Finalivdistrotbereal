@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/checkout", "destination": "/api/checkout" },
+    { "source": "/(.*)",         "destination": "/index.html"   }
+  ]
+}
